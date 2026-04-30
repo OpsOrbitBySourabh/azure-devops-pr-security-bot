@@ -1,0 +1,29 @@
+trigger: none
+
+pr:
+- '*'
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+
+- script: |
+    pip install -r requirements.txt
+  displayName: Install Dependencies
+
+- script: |
+    semgrep --config=auto vulnerable-code/ --json > semgrep.json
+  displayName: Run Semgrep Scan
+
+- script: |
+    python app/agent.py
+  displayName: Run AI Agent
+  env:
+    AZURE_OPENAI_KEY: $(AZURE_OPENAI_KEY)
+    AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
+    AZURE_ORG: $(AZURE_ORG)
+    AZURE_PROJECT: $(AZURE_PROJECT)
+    AZURE_REPO: $(AZURE_REPO)
+    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
