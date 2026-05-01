@@ -4,7 +4,8 @@ from parser import load_semgrep
 
 client = OpenAI(
     api_key=os.getenv("AZURE_OPENAI_KEY"),
-    base_url=os.getenv("AZURE_OPENAI_ENDPOINT")
+    azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+    api_version="2024-02-15-preview"
 )
 
 def generate_fix(findings):
