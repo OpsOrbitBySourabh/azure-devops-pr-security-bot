@@ -6,16 +6,12 @@ pr:
 pool:
   vmImage: ubuntu-latest
 
-variables:
-  PYTHON_VERSION: '3.10'
-
 steps:
-
 - checkout: self
 
 - task: UsePythonVersion@0
   inputs:
-    versionSpec: '$(PYTHON_VERSION)'
+    versionSpec: '3.10'
 
 - script: |
     python -m pip install --upgrade pip
