@@ -1,32 +1,46 @@
+import json
 import os
 from openai import OpenAI
-from parser import load_semgrep
 
 client = OpenAI(
     api_key=os.getenv("AZURE_OPENAI_KEY"),
-    azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-    api_version="2024-02-15-preview"
+    base_url=os.getenv("AZURE_OPENAI_ENDPOINT")
 )
 
-def generate_fix(findings):
-    prompt = f'''
-Analyze vulnerabilities:
+def load_report(file):
+    if not os.path.exists(file):
+        return {}
+    with open(file) as f:
+        return json.load(f)
+
+def analyze():
+    semgrep = load_report("semgrep.json")
+    trivy = load_report("trivy.json")
+
+    findings = str(semgrep)[:3000]
+
+    prompt = f"""
+You are a security expert.
+
+Analyze the vulnerabilities below and provide:
+1. Issue
+2. Risk
+3. Fix
+4. Secure code example
+
+Data:
 {findings}
-Explain risk and give fix with code.
-'''
+"""
+
     response = client.chat.completions.create(
-        model="sec-agent-model",
+        model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}]
     )
-    return response.choices[0].message.content
 
-def main():
-    findings = load_semgrep()
-    if not findings:
-        print("No issues found")
-        return
-    ai_response = generate_fix(findings)
-    print(ai_response)
+    result = response.choices[0].message.content
+    print(result)
+
+    return result
 
 if __name__ == "__main__":
-    main()
+    analyze()
