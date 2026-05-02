@@ -11,23 +11,23 @@ steps:
 
 - script: echo "Running on self-hosted agent"
 
-- script: python --version
+- script: |
+    python3 --version
   displayName: Check Python
 
 - script: |
-    python -m pip install --upgrade pip
-    pip install semgrep openai
+    python3 -m pip install --upgrade pip
+    pip3 install semgrep openai
   displayName: Install dependencies
 
 - script: |
-    semgrep --config=auto ./vulnerable-code/ --json > semgrep.json
-  displayName: Run Semgrep scan
+    python3 -m semgrep --config=auto vulnerable-code/ --json > semgrep.json
+  displayName: Run Semgrep
 
 - script: |
-    curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
-    ./bin/trivy fs --format json -o trivy.json .
-  displayName: Run Trivy scan
+    trivy fs --format json -o trivy.json .
+  displayName: Run Trivy
 
 - script: |
-    python app/agent.py
+    python3 app/agent.py
   displayName: Run AI agent
