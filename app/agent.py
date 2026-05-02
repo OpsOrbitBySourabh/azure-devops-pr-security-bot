@@ -7,40 +7,27 @@ client = OpenAI(
     base_url=os.getenv("AZURE_OPENAI_ENDPOINT")
 )
 
-def load_report(file):
-    if not os.path.exists(file):
-        return {}
-    with open(file) as f:
-        return json.load(f)
-
 def analyze():
-    semgrep = load_report("semgrep.json")
-    trivy = load_report("trivy.json")
-
-    findings = str(semgrep)[:3000]
+    with open("semgrep.json") as f:
+        data = json.load(f)
 
     prompt = f"""
-You are a security expert.
-
-Analyze the vulnerabilities below and provide:
-1. Issue
-2. Risk
-3. Fix
-4. Secure code example
+Analyze vulnerabilities and provide:
+- Issue
+- Risk
+- Fix
+- Secure code
 
 Data:
-{findings}
+{str(data)[:2000]}
 """
 
     response = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model=os.getenv("AZURE_OPENAI_DEPLOYMENT"),
         messages=[{"role": "user", "content": prompt}]
     )
 
-    result = response.choices[0].message.content
-    print(result)
-
-    return result
+    print(response.choices[0].message.content)
 
 if __name__ == "__main__":
     analyze()
