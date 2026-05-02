@@ -24,7 +24,7 @@ steps:
 
 - script: |
     source venv/bin/activate
-    python -m semgrep --config=auto vulnerable-code/ --json > semgrep.json
+    semgrep --config=auto vulnerable-code/ --json > semgrep.json
   displayName: Run Semgrep
 
 - script: |
