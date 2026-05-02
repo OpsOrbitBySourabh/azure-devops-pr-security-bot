@@ -20,7 +20,7 @@ steps:
   displayName: Install dependencies
 
 - script: |
-    semgrep --config=auto vulnerable-code/ --json > semgrep.json
+    semgrep --config=auto ./vulnerable-code/ --json > semgrep.json
   displayName: Run Semgrep scan
 
 - script: |
