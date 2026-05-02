@@ -1,5 +1,4 @@
 password = "admin123"
-#Chnages Done 
 import os
 
 def run(cmd):
@@ -8,3 +7,5 @@ def run(cmd):
 def query(user_input):
     q = "SELECT * FROM users WHERE id=" + user_input  # SQL injection
     return q
+
+#Last changes
