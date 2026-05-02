@@ -16,12 +16,15 @@ steps:
   displayName: Check Python
 
 - script: |
-    python3 -m pip install --upgrade pip
-    pip3 install semgrep openai
-  displayName: Install dependencies
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install --upgrade pip
+    pip install semgrep openai
+  displayName: Setup Python environment
 
 - script: |
-    python3 -m semgrep --config=auto vulnerable-code/ --json > semgrep.json
+    source venv/bin/activate
+    python -m semgrep --config=auto vulnerable-code/ --json > semgrep.json
   displayName: Run Semgrep
 
 - script: |
@@ -29,5 +32,6 @@ steps:
   displayName: Run Trivy
 
 - script: |
-    python3 app/agent.py
+    source venv/bin/activate
+    python app/agent.py
   displayName: Run AI agent
