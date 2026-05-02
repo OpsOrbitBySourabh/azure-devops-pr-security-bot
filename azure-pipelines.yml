@@ -9,30 +9,26 @@ pool:
 steps:
 - checkout: self
 
-# Setup Python environment
 - script: |
     python3 -m venv venv
     source venv/bin/activate
     pip install --upgrade pip
     pip install semgrep openai requests
-  displayName: Setup Python environment
+  displayName: Setup Python
 
-# Run Semgrep
 - script: |
     source venv/bin/activate
-    semgrep --config=auto vulnerable-code/ --json > semgrep.json
+    semgrep --config=auto . --json > semgrep.json
   displayName: Run Semgrep
 
-# Run Trivy
 - script: |
     trivy fs --format json -o trivy.json .
   displayName: Run Trivy
 
-# Run AI Agent + PR Comment
 - script: |
     source venv/bin/activate
     python app/agent.py
-  displayName: Run AI agent
+  displayName: Run AI Agent
   env:
     AZURE_OPENAI_KEY: $(AZURE_OPENAI_KEY)
     AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
