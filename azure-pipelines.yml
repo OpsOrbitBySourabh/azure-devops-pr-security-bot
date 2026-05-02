@@ -4,10 +4,12 @@ pr:
 - '*'
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: Azure-pipeline
 
 steps:
 - checkout: self
+
+- script: echo "Running on self-hosted agent"
 
 - task: UsePythonVersion@0
   inputs:
