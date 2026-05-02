@@ -9,28 +9,26 @@ pool:
 steps:
 - checkout: self
 
-- script: echo "Running on self-hosted agent"
-
-- script: |
-    python3 --version
-  displayName: Check Python
-
+# Setup Python environment
 - script: |
     python3 -m venv venv
     source venv/bin/activate
     pip install --upgrade pip
-    pip install semgrep openai
+    pip install semgrep openai requests
   displayName: Setup Python environment
 
+# Run Semgrep
 - script: |
     source venv/bin/activate
     semgrep --config=auto vulnerable-code/ --json > semgrep.json
   displayName: Run Semgrep
 
+# Run Trivy
 - script: |
     trivy fs --format json -o trivy.json .
   displayName: Run Trivy
 
+# Run AI Agent + PR Comment
 - script: |
     source venv/bin/activate
     python app/agent.py
@@ -39,3 +37,4 @@ steps:
     AZURE_OPENAI_KEY: $(AZURE_OPENAI_KEY)
     AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
     AZURE_OPENAI_DEPLOYMENT: $(AZURE_OPENAI_DEPLOYMENT)
+    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
