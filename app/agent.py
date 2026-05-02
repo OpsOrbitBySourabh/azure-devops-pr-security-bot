@@ -13,11 +13,16 @@ def analyze():
         data = json.load(f)
 
     prompt = f"""
-Analyze vulnerabilities and provide:
+You are a security expert.
+
+For each vulnerability:
 - Issue
-- Risk
+- Risk level (High/Medium/Low)
 - Fix
 - Secure code
+
+Return in clean readable format.
+"""
 
 Data:
 {str(data)[:2000]}
