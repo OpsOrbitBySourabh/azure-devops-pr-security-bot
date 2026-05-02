@@ -1,10 +1,11 @@
 import json
 import os
-from openai import OpenAI
+from openai import AzureOpenAI
 
-client = OpenAI(
+client = AzureOpenAI(
     api_key=os.getenv("AZURE_OPENAI_KEY"),
-    base_url=f"{os.getenv('AZURE_OPENAI_ENDPOINT')}openai/deployments/{os.getenv('AZURE_OPENAI_DEPLOYMENT')}"
+    azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+    api_version="2024-02-15-preview"
 )
 
 def analyze():
@@ -31,3 +32,4 @@ Data:
 
 if __name__ == "__main__":
     analyze()
+
