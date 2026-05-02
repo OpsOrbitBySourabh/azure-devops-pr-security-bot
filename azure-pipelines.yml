@@ -4,16 +4,15 @@ pr:
 - '*'
 
 pool:
-  vmImage: default
+  name: Default
 
 steps:
 - checkout: self
 
 - script: echo "Running on self-hosted agent"
 
-- task: UsePythonVersion@0
-  inputs:
-    versionSpec: '3.10'
+- script: python --version
+  displayName: Check Python
 
 - script: |
     python -m pip install --upgrade pip
