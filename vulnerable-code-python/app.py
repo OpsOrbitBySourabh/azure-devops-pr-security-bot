@@ -1,6 +1,4 @@
-# test change
 password = "admin123"
-# PR test
 import os
 
 def run(cmd):
