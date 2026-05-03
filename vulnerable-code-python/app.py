@@ -9,3 +9,4 @@ def query(user_input):
     return q
 
 #Last changes
+# demo vulnerability change
