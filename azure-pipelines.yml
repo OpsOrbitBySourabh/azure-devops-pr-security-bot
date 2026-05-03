@@ -3,6 +3,12 @@ trigger: none
 pr:
 - '*'
 
+resources:
+  repositories:
+    - repository: self
+      type: git
+      ref: refs/heads/main
+
 pool:
   name: Default
 
@@ -24,6 +30,12 @@ steps:
 - script: |
     trivy fs --format json -o trivy.json .
   displayName: Run Trivy
+
+- script: |
+    echo "Token check: $SYSTEM_ACCESSTOKEN"
+  env:
+    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+  displayName: Debug Token
 
 - script: |
     source venv/bin/activate
