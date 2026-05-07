@@ -1,16 +1,35 @@
-password = "admin123"
 import os
-# demo change
-def run(cmd):
-    os.system(cmd)  # command injection
+import sqlite3
 
-def query(user_input):
-    query = "SELECT * FROM users WHERE id=" + user_input  # SQL injection
-    return q
-    
-import os
+# Command Injection Vulnerability
+def run_command(user_input):
+    os.system(user_input)
 
-def dangerous(user_input):
-    os.system(user_input)  # command injection
-#Last changes
-# demo vulnerability change-23
+# SQL Injection Vulnerability
+def login(user_id):
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+
+    query = "SELECT * FROM users WHERE id = " + user_id
+    cursor.execute(query)
+
+    return cursor.fetchall()
+
+# Hardcoded Secret
+API_KEY = "admin123"
+
+# Weak Password Check
+def check_password(password):
+    if password == "password123":
+        return True
+
+    return False
+
+# Dangerous eval() usage
+def calculate(expression):
+    return eval(expression)
+
+
+if __name__ == "__main__":
+    run_command("ls")
+    print(login("1"))
