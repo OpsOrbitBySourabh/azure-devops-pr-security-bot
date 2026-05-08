@@ -22,11 +22,11 @@ steps:
 
 - script: |
     source venv/bin/activate
-    semgrep --config=auto . --json > semgrep.json
+    semgrep --config=auto python-demo/ --json > semgrep.json
   displayName: Run Semgrep
 
 - script: |
-    trivy fs --format json -o trivy.json .
+    trivy fs --format json -o trivy.json python-demo/
   displayName: Run Trivy
 
 - script: |
