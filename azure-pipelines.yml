@@ -22,11 +22,11 @@ steps:
 
 - script: |
     source venv/bin/activate
-    semgrep --config=auto python-demo/ --json > semgrep.json
+    semgrep --config=auto vulnerable-code-python/ --json > semgrep.json
   displayName: Run Semgrep
 
 - script: |
-    trivy fs --format json -o trivy.json python-demo/
+    trivy fs --format json -o trivy.json vulnerable-code-python/
   displayName: Run Trivy
 
 - script: |
