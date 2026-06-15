@@ -15,8 +15,8 @@ An Azure DevOps PR validation pipeline that performs **multi-language security s
 ```mermaid
 flowchart LR
   PR[Pull Request] --> Pipe[Azure DevOps Pipeline]
-  Pipe --> S[Semgrep (SAST)]
-  Pipe --> T[Trivy (fs/deps)]
+   Pipe --> S[Semgrep - SAST]
+   Pipe --> T[Trivy - FS and deps]
   S --> J1[semgrep.json]
   T --> J2[trivy.json]
   J1 --> AI[Azure OpenAI]
