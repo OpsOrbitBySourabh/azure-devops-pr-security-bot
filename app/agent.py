@@ -3,6 +3,8 @@ import os
 import requests
 from openai import AzureOpenAI
 
+from app.parser import load_semgrep, load_trivy
+
 client = AzureOpenAI(
     api_key=os.getenv("AZURE_OPENAI_KEY"),
     azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
@@ -34,27 +36,25 @@ def post_pr_comment(message):
     print("PR Comment Status:", response.status_code)
 
 def analyze():
-    semgrep_data = ""
-    trivy_data = ""
+    semgrep_findings = load_semgrep()
+    trivy_findings = load_trivy()
 
-    if os.path.exists("semgrep.json"):
-        semgrep_data = open("semgrep.json").read()
+    # Keep prompts small and deterministic for CI.
+    context = {
+        "semgrep_findings": semgrep_findings[:30],
+        "trivy_findings": trivy_findings[:30],
+    }
 
-    if os.path.exists("trivy.json"):
-        trivy_data = open("trivy.json").read()
-
-    prompt = f"""
-You are a DevSecOps security expert.
-
-Analyze vulnerabilities and give:
-- Issue
-- Risk (High/Medium/Low)
-- Fix
-- Secure code
-
-Data:
-{(semgrep_data + trivy_data)[:3000]}
-"""
+    prompt = (
+        "You are a DevSecOps security reviewer.\n\n"
+        "Return a concise markdown report with:\n"
+        "1) Executive summary (3 bullets)\n"
+        "2) Top findings (table: tool, severity, file/target, issue, fix)\n"
+        "3) Secure remediation steps (bullets)\n"
+        "4) If code changes are required, show minimal safe snippets\n\n"
+        "Scan output (JSON, truncated):\n"
+        + json.dumps(context)[:6000]
+    )
 
     response = client.chat.completions.create(
         model=os.getenv("AZURE_OPENAI_DEPLOYMENT"),
@@ -63,7 +63,7 @@ Data:
 
     result = response.choices[0].message.content
 
-    final = f"### AI Security Report\n\n{result}"
+    final = f"### AI Security Report\n\n{result}\n"
     print(final)
 
     post_pr_comment(final)

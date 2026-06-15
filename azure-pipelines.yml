@@ -3,44 +3,55 @@ trigger: none
 pr:
   branches:
     include:
+      - main
       - master
 
 pool:
-  name: Default
+  vmImage: ubuntu-latest
+
+variables:
+  PYTHON_VERSION: '3.11'
 
 steps:
-- checkout: self
+  - checkout: self
+    persistCredentials: true
 
-- script: echo "PR Trigger Working"
+  - script: |
+      echo "Running DevSecOps AI Agent pipeline"
+    displayName: Start
 
-- script: |
-    python3 -m venv venv
-    source venv/bin/activate
-    pip install --upgrade pip
-    pip install semgrep openai requests
-  displayName: Setup Python
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '$(PYTHON_VERSION)'
+      addToPath: true
+    displayName: Use Python $(PYTHON_VERSION)
 
-- script: |
-    source venv/bin/activate
-    semgrep --config=auto vulnerable-code-python/ --json > semgrep.json
-  displayName: Run Semgrep
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+      pip install trivy
+    displayName: Install tooling (Python deps + Trivy)
 
-- script: |
-    trivy fs --format json -o trivy.json vulnerable-code-python/
-  displayName: Run Trivy
+  - script: |
+      semgrep --config=auto vulnerable-code-python/ --json > semgrep.json
+    displayName: Scan code (Semgrep)
 
-- script: |
-    echo "Token check: $SYSTEM_ACCESSTOKEN"
-  env:
-    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-  displayName: Debug Token
+  - script: |
+      trivy fs --format json -o trivy.json vulnerable-code-python/
+    displayName: Scan dependencies/files (Trivy)
 
-- script: |
-    source venv/bin/activate
-    python app/agent.py
-  displayName: Run AI Agent
-  env:
-    AZURE_OPENAI_KEY: $(AZURE_OPENAI_KEY)
-    AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
-    AZURE_OPENAI_DEPLOYMENT: $(AZURE_OPENAI_DEPLOYMENT)
-    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+  - task: PublishBuildArtifacts@1
+    inputs:
+      PathtoPublish: '$(System.DefaultWorkingDirectory)'
+      ArtifactName: 'security-reports'
+      publishLocation: 'Container'
+    displayName: Publish scan reports (artifact)
+
+  - script: |
+      python app/agent.py
+    displayName: Generate AI security report + comment on PR
+    env:
+      AZURE_OPENAI_KEY: $(AZURE_OPENAI_KEY)
+      AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
+      AZURE_OPENAI_DEPLOYMENT: $(AZURE_OPENAI_DEPLOYMENT)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
