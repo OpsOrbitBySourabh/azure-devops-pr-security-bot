@@ -33,12 +33,22 @@ steps:
     displayName: Install tooling (Python deps + Trivy)
 
   - script: |
-      semgrep --config=auto vulnerable-code-python/ --json > semgrep.json
-    displayName: Scan code (Semgrep)
+      semgrep --config=auto \
+        --exclude node_modules \
+        --exclude .git \
+        --exclude venv \
+        --exclude .venv \
+        --exclude dist \
+        --exclude build \
+        --exclude vendor \
+        --exclude .terraform \
+        --json \
+        . > semgrep.json
+    displayName: Scan code (Semgrep, multi-language)
 
   - script: |
-      trivy fs --format json -o trivy.json vulnerable-code-python/
-    displayName: Scan dependencies/files (Trivy)
+      trivy fs --format json -o trivy.json .
+    displayName: Scan repo (Trivy fs)
 
   - task: PublishBuildArtifacts@1
     inputs:

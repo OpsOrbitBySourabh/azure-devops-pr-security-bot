@@ -8,6 +8,8 @@ This pipeline:
 - Uses **Azure OpenAI** to generate a concise security report
 - Posts the report back to the PR as a **comment thread**
 
+> Note: This supports **many languages** (whatever Semgrep auto-detects + whatever Trivy can inspect), but no tool scans *every* programming language with equal depth.
+
 ## Architecture
 
 ```mermaid
@@ -62,6 +64,10 @@ On PR creation/update, the pipeline:
    - Summarize findings
    - Ask Azure OpenAI for remediation guidance
    - Post a markdown report to the PR
+
+### Multi-language scanning
+
+The default pipeline scans the **repository root** (`.`) so it can cover any languages present in the repo. It also excludes common generated/vendor folders (e.g., `node_modules`, `.terraform`, `venv`) to reduce noise.
 
 ## Run locally (optional)
 
