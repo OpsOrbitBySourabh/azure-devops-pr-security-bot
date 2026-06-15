@@ -1,97 +1,112 @@
-# DevSecOps AI Agent (Azure DevOps PR Security Reviewer)
+# Azure DevOps PR Security Bot (Semgrep + Trivy + Azure OpenAI)
 
-Automate **security scanning + AI-assisted remediation guidance** for pull requests in Azure DevOps.
+An Azure DevOps PR validation pipeline that performs **multi-language security scanning** and posts a **human-friendly AI security review** back to the pull request.
 
-This pipeline:
-- Runs **Semgrep** (SAST) on code changes
-- Runs **Trivy** (dependency / filesystem scan)
-- Uses **Azure OpenAI** to generate a concise security report
-- Posts the report back to the PR as a **comment thread**
+**What you get (recruiter-friendly):**
+- Shift-left DevSecOps: automated security review on every PR
+- Multi-language SAST via **Semgrep** + repo scanning via **Trivy**
+- AI-generated remediation guidance using **Azure OpenAI**
+- Results posted directly into the PR as a **comment thread** (fast feedback loop)
 
-> Note: This supports **many languages** (whatever Semgrep auto-detects + whatever Trivy can inspect), but no tool scans *every* programming language with equal depth.
+> Coverage note: This supports **many languages**, but no tool covers *every* language equally. Semgrep auto-detects supported languages; Trivy inspects common dependency/file formats.
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart LR
-  PR[Pull Request] --> ADO[Azure DevOps Pipeline]
-  ADO --> S[Semgrep scan]
-  ADO --> T[Trivy scan]
+  PR[Pull Request] --> Pipe[Azure DevOps Pipeline]
+  Pipe --> S[Semgrep (SAST)]
+  Pipe --> T[Trivy (fs/deps)]
   S --> J1[semgrep.json]
   T --> J2[trivy.json]
   J1 --> AI[Azure OpenAI]
   J2 --> AI
-  AI --> C[PR Comment Thread]
+  AI --> C[PR Thread Comment]
 ```
+
+## Features
+
+- **Multi-language scanning** (Semgrep auto config) across the repository
+- **Dependency + filesystem scan** (Trivy)
+- **Artifacts**: uploads `semgrep.json` and `trivy.json` to the build as `security-reports`
+- **PR feedback**: posts an “AI Security Report” to the PR
+- **Safe-by-default**: does not print secrets/tokens in logs
 
 ## Repo layout
 
-- `app/agent.py` — builds the AI prompt, calls Azure OpenAI, posts PR comment via Azure DevOps REST API
-- `app/parser.py` — normalizes Semgrep/Trivy JSON into compact findings
-- `azure-pipelines.yml` — PR pipeline definition
-- `vulnerable-code-python/` — intentionally insecure sample code to demonstrate findings (do not deploy)
+- `azure-pipelines.yml` — PR validation pipeline (Semgrep + Trivy + AI comment)
+- `app/agent.py` — calls Azure OpenAI, formats markdown, posts PR thread via Azure DevOps REST API
+- `app/parser.py` — normalizes scan JSON into compact findings
+- `vulnerable-code-python/` — intentionally insecure demo code to generate findings (do not deploy)
 
-## Prerequisites
+## Quick start (Azure DevOps)
 
-### Azure DevOps
+### 1) Create a pipeline
 
-1. **Enable PR validation** using `azure-pipelines.yml`.
-2. In the pipeline settings, enable:
-   - **Allow scripts to access the OAuth token** (required for `$(System.AccessToken)`)
-3. Ensure the build identity has permission to:
-   - Read repo
-   - Create PR threads/comments via Azure DevOps REST API
+1. Azure DevOps → **Pipelines** → **New pipeline**
+2. Select your repo
+3. Choose **Existing Azure Pipelines YAML file** → `azure-pipelines.yml`
+4. Save
 
-### Azure OpenAI
+### 2) Enable OAuth token access
 
-Create an Azure OpenAI resource + a chat model deployment.
+In the pipeline (or project) settings enable:
+- **Allow scripts to access the OAuth token**
 
-Required pipeline variables/secrets:
-- `AZURE_OPENAI_ENDPOINT` (e.g. `https://<name>.openai.azure.com/`)
-- `AZURE_OPENAI_KEY`
-- `AZURE_OPENAI_DEPLOYMENT` (your deployed model name)
+This is required for `$(System.AccessToken)` so the bot can post PR comments.
 
-## How the pipeline works
+### 3) Configure variables (Azure OpenAI)
 
-On PR creation/update, the pipeline:
-1. Installs Python dependencies from `requirements.txt`
-2. Installs Trivy
-3. Generates scan outputs:
-   - `semgrep.json`
-   - `trivy.json`
-4. Publishes scan outputs as a build artifact (`security-reports`)
-5. Runs `python app/agent.py` to:
-   - Summarize findings
-   - Ask Azure OpenAI for remediation guidance
-   - Post a markdown report to the PR
+Add the following pipeline variables (mark secrets as secret):
 
-### Multi-language scanning
+- `AZURE_OPENAI_ENDPOINT` (example: `https://<resource>.openai.azure.com/`)
+- `AZURE_OPENAI_KEY` (secret)
+- `AZURE_OPENAI_DEPLOYMENT` (your model deployment name)
 
-The default pipeline scans the **repository root** (`.`) so it can cover any languages present in the repo. It also excludes common generated/vendor folders (e.g., `node_modules`, `.terraform`, `venv`) to reduce noise.
+### 4) Create a PR
 
-## Run locally (optional)
+Open a PR and the pipeline will:
+1. Scan repo with Semgrep + Trivy
+2. Upload `semgrep.json` + `trivy.json` artifacts
+3. Post an **AI Security Report** comment thread to the PR
 
-This repo is designed for Azure DevOps pipelines, but you can run the analysis locally.
+## What exactly was done (implementation steps)
 
-1. Create a virtualenv
-2. Install dependencies from `requirements.txt`
-3. Run scans to produce `semgrep.json` and `trivy.json`
-4. Set environment variables:
+1. **Integrated scanners**
+   - Semgrep: `--config=auto` to support multiple languages
+   - Trivy: `trivy fs` for filesystem/dependency scanning
+2. **Normalized scan outputs**
+   - `app/parser.py` converts raw JSON into a compact list of findings
+3. **Generated an AI report**
+   - `app/agent.py` sends a bounded prompt (truncated JSON findings) to Azure OpenAI
+   - Produces a concise markdown report (summary + top findings + fixes)
+4. **Posted results back to the PR**
+   - Uses Azure DevOps REST API + `$(System.AccessToken)`
+5. **Made outputs auditable**
+   - Publishes scan JSON files as build artifacts
+
+## Local run (optional)
+
+This repo is designed for Azure DevOps pipelines, but you can run analysis locally.
+
+1. Install Python dependencies from `requirements.txt`
+2. Run Semgrep + Trivy to generate `semgrep.json` and `trivy.json`
+3. Set:
    - `AZURE_OPENAI_ENDPOINT`
    - `AZURE_OPENAI_KEY`
    - `AZURE_OPENAI_DEPLOYMENT`
-   - `SYSTEM_ACCESSTOKEN` (only needed if you want to post to ADO)
-5. Run:
-   - `python app/agent.py`
+4. Run `python app/agent.py`
+
+> Posting to PR additionally requires `SYSTEM_ACCESSTOKEN` and Azure DevOps PR context.
 
 ## Security notes
 
-- Do **not** print or log `$(System.AccessToken)`.
-- Treat AI output as guidance; validate fixes with engineering review.
-- `vulnerable-code-python/` is intentionally insecure for demo/testing only.
+- Never log `$(System.AccessToken)`.
+- AI output is guidance; validate fixes with engineering review.
+- The `vulnerable-code-python/` folder is intentionally insecure for demo/testing.
 
-## Extending
+## Suggested next enhancements
 
-- Add severity gates (fail build on High/Critical)
-- Convert results into SARIF and publish as code scanning
-- Add dependency allowlists / custom Semgrep rules
+- Add **severity gates** (fail build on High/Critical)
+- Export results to **SARIF** for code scanning dashboards
+- Add custom Semgrep rules for your org standards
