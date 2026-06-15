@@ -37,7 +37,7 @@ flowchart LR
 - `azure-pipelines.yml` — PR validation pipeline (Semgrep + Trivy + AI comment)
 - `app/agent.py` — calls Azure OpenAI, formats markdown, posts PR thread via Azure DevOps REST API
 - `app/parser.py` — normalizes scan JSON into compact findings
-- `vulnerable-code-python/` — intentionally insecure demo code to generate findings (do not deploy)
+- `vulnerable-code-python/` — intentionally insecure demo code (Python + JS + Java + Go + C# + container files) to generate findings (do not deploy)
 
 ## Quick start (Azure DevOps)
 

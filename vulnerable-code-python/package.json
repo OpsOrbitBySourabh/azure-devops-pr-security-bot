@@ -1,0 +1,11 @@
+{
+  "name": "vulnerable-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Intentionally vulnerable demo app for security scanning",
+  "main": "vulnerable.js",
+  "dependencies": {
+    "express": "4.16.0",
+    "lodash": "4.17.11"
+  }
+}
